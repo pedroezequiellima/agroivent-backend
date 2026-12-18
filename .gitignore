@@ -8,3 +8,4 @@ node_modules/
 .env.development
 .env.test
 .env.productiontsconfig.build.tsbuildinfo
+tsconfig.build.tsbuildinfo
