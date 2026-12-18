@@ -61,6 +61,10 @@ from sqlalchemy import create_engine, text
 # CONFIGURAÇÃO DO PROCESSAMENTO
 # =============================================================================
 
+class ErroValidacao(ValueError):
+    """Erro de validação da planilha: a mensagem pode ser mostrada ao usuário."""
+
+
 @dataclass
 class ProcessamentoConfig:
     """
@@ -696,7 +700,7 @@ def processar_inventario(config: ProcessamentoConfig) -> dict[str, Any]:
     # --- Etapa 1: Leitura da Planilha ---
     df = _ler_planilha(config.caminho_arquivo)
     if df.empty:
-        raise ValueError("Planilha vazia: nenhum registro para processar.")
+        raise ErroValidacao("Planilha vazia: nenhum registro para processar.")
 
     # --- Etapa 2: Mapeamento de Colunas ---
     especies_map, avisos = _carregar_especies(engine)
@@ -721,7 +725,7 @@ def processar_inventario(config: ProcessamentoConfig) -> dict[str, Any]:
 
     faltando = [nome for nome, col in colunas_obrigatorias.items() if not col]
     if faltando:
-        raise ValueError(f"Colunas obrigatorias ausentes: {', '.join(faltando)}")
+        raise ErroValidacao(f"Colunas obrigatorias ausentes: {', '.join(faltando)}")
 
     # --- Etapa 3: Processamento das Árvores ---
     fc = 10000.0 / max(config.area_parcela, 1.0)
@@ -871,7 +875,7 @@ def processar_inventario(config: ProcessamentoConfig) -> dict[str, Any]:
     print(f"DEBUG: Colunas encontradas: {df.columns.tolist()}")
     
     if not arvores_insert:
-        raise ValueError(
+        raise ErroValidacao(
             f"Nenhuma arvore valida foi processada. "
             f"Total: {total_linhas}, Descartadas: {linhas_descartadas}"
         )
@@ -883,8 +887,16 @@ def processar_inventario(config: ProcessamentoConfig) -> dict[str, Any]:
 
     # Transação única para garantir atomicidade
     with engine.begin() as conn:
+
+        # 1º passo: limpa os dados antigos desse projeto
+        conn.execute(
+            text("DELETE FROM arvores WHERE projeto_id = :projeto_id"),
+            {"projeto_id": config.projeto_id},
+        )
+
         # Bulk Insert: uma única query para todas as árvores
         # OTIMIZAÇÃO: executemany para performance
+
         if arvores_insert:
             conn.execute(
                 text(

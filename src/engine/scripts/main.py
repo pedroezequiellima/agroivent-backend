@@ -1,23 +1,53 @@
 import argparse
 import json
 import os
+import sys
+import uuid
 
-from processor import ProcessamentoConfig, processar_inventario
+from processor import ErroValidacao, ProcessamentoConfig, processar_inventario
+
+
+def _uuid(valor: str) -> str:
+    try:
+        return str(uuid.UUID(valor))
+    except ValueError:
+        raise argparse.ArgumentTypeError("deve ser um UUID valido")
+
+
+def _faixa(minimo: float, maximo: float):
+    """Aceita valores no intervalo (minimo, maximo]. Espelha a validacao do NestJS."""
+    def validar(texto: str) -> float:
+        try:
+            valor = float(texto)
+        except ValueError:
+            raise argparse.ArgumentTypeError("deve ser um numero")
+        if not (minimo < valor <= maximo):
+            raise argparse.ArgumentTypeError(f"fora da faixa ({minimo}, {maximo}]")
+        return valor
+    return validar
+
+
+def _arquivo_xlsx(caminho: str) -> str:
+    if not caminho.lower().endswith(".xlsx") or not os.path.isfile(caminho):
+        raise argparse.ArgumentTypeError("arquivo .xlsx inexistente")
+    return caminho
+
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="Orquestrador do motor AgroIvent.")
-    parser.add_argument("--arquivo", required=True)
-    parser.add_argument("--projeto", required=True)
+    parser.add_argument("--arquivo", required=True, type=_arquivo_xlsx)
+    parser.add_argument("--projeto", required=True, type=_uuid)
     parser.add_argument(
         "--tipo_inventario",
         required=True,
         choices=["CENSO_100", "AMOSTRAGEM", "RCF"],
     )
-    parser.add_argument("--fator_forma", required=True, type=float)
-    parser.add_argument("--fator_empilhamento", required=True, type=float)
-    parser.add_argument("--area_total_projeto", required=True, type=float)
-    parser.add_argument("--area_parcela", required=True, type=float)
-    parser.add_argument("--dmc", required=True, type=float)
+    # Faixas PROVISORIAS: confirmar com o responsavel tecnico
+    parser.add_argument("--fator_forma", required=True, type=_faixa(0, 1))
+    parser.add_argument("--fator_empilhamento", required=True, type=_faixa(0, 3))
+    parser.add_argument("--area_total_projeto", required=True, type=_faixa(0, 1_000_000))
+    parser.add_argument("--area_parcela", required=True, type=_faixa(0, 100_000))
+    parser.add_argument("--dmc", required=True, type=_faixa(0, 500))
     parser.add_argument(
         "--tipo_referencia_dmc",
         required=True,
@@ -27,7 +57,6 @@ def main() -> None:
     args = parser.parse_args()
 
     database_url = os.getenv("DATABASE_URL")
-    
     if not database_url:
         raise RuntimeError("Variavel DATABASE_URL nao definida para processamento.")
 
@@ -43,7 +72,15 @@ def main() -> None:
         tipo_referencia_dmc=args.tipo_referencia_dmc,
         database_url=database_url,
     )
-    resultado = processar_inventario(config)
+
+    try:
+        resultado = processar_inventario(config)
+    except ErroValidacao as erro:
+        # Contrato com o NestJS: prefixo fixo + codigo de saida 2.
+        # Somente mensagens escritas por nos (ErroValidacao) podem chegar ao cliente.
+        print(f"ERRO_VALIDACAO: {erro}", file=sys.stderr)
+        sys.exit(2)
+
     print(json.dumps(resultado, ensure_ascii=False))
 
 
