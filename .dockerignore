@@ -1,0 +1,12 @@
+.git
+.gitignore
+.env
+.env.*
+node_modules
+dist
+.venv
+__pycache__
+*.xlsx
+*.csv
+PROJETO.md
+README.md
