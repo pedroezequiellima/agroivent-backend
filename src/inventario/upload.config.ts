@@ -52,12 +52,32 @@ export const multerOptions: MulterOptions = {
   },
 };
 
+/** Garante que o caminho absoluto esteja estritamente dentro de UPLOAD_DIR. */
+function resolverCaminhoSeguro(caminho: string): string | null {
+  const absoluto = resolve(caminho);
+  const relativo = relative(UPLOAD_DIR, absoluto);
+  if (
+    relativo === '' ||
+    relativo === '..' ||
+    relativo.startsWith(`..${sep}`) ||
+    isAbsolute(relativo)
+  ) {
+    return null;
+  }
+  return absoluto;
+}
+
 /**
  * Extensão e MIME vêm do cliente e podem ser falsificados.
  * A assinatura ZIP é uma verificação inicial; o openpyxl valida o conteúdo da planilha.
  */
 export async function validarAssinaturaXlsx(caminho: string): Promise<void> {
-  const arquivo = await fs.open(caminho, 'r');
+  const absoluto = resolverCaminhoSeguro(caminho);
+  if (!absoluto) {
+    throw new BadRequestException('Caminho de arquivo inválido.');
+  }
+
+  const arquivo = await fs.open(absoluto, 'r');
   try {
     const buf = Buffer.alloc(4);
     const { bytesRead } = await arquivo.read(buf, 0, 4, 0);
@@ -74,16 +94,8 @@ export async function validarAssinaturaXlsx(caminho: string): Promise<void> {
 /** Remove o temporário sem nunca lançar erro e sem sair da pasta de uploads. */
 export async function removerArquivoSeguro(caminho?: string): Promise<void> {
   if (!caminho) return;
-  const absoluto = resolve(caminho);
-  const relativo = relative(UPLOAD_DIR, absoluto);
-  if (
-    relativo === '' ||
-    relativo === '..' ||
-    relativo.startsWith(`..${sep}`) ||
-    isAbsolute(relativo)
-  ) {
-    return;
-  }
+  const absoluto = resolverCaminhoSeguro(caminho);
+  if (!absoluto) return;
   try {
     await fs.unlink(absoluto);
   } catch {
