@@ -32,13 +32,22 @@ ENV NODE_ENV=production \
     PYTHONDONTWRITEBYTECODE=1 \
     PATH="/opt/venv/bin:$PATH"
 
-# Python para o motor de cálculo, em ambiente virtual isolado
+# 1) "upgrade": aplica correções de segurança do Debian publicadas depois da imagem base
+# 2) instala Python para o motor de cálculo (ambiente virtual isolado, abaixo)
+# 3) remove npm, corepack e yarn: o app só precisa do binário "node" em produção.
+#    Menos ferramentas = menos superfície de ataque (e menos CVEs a manter).
 RUN apt-get update \
+ && apt-get upgrade -y --no-install-recommends \
  && apt-get install -y --no-install-recommends python3 python3-venv ca-certificates \
- && rm -rf /var/lib/apt/lists/*
+ && rm -rf /var/lib/apt/lists/* \
+ && rm -rf /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/corepack \
+           /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack \
+           /usr/local/bin/yarn /usr/local/bin/yarnpkg /opt/yarn-*
 
 COPY src/engine/scripts/requirements.txt /tmp/requirements.txt
+# pip/setuptools do venv do Debian 12 são antigos e têm CVEs: atualiza antes de instalar
 RUN python3 -m venv /opt/venv \
+ && /opt/venv/bin/pip install --no-cache-dir --upgrade pip setuptools \
  && /opt/venv/bin/pip install --no-cache-dir -r /tmp/requirements.txt \
  && rm /tmp/requirements.txt
 
@@ -55,8 +64,8 @@ COPY package.json ./
 COPY src/engine/scripts ./src/engine/scripts
 
 # Únicas pastas onde o app pode escrever
-RUN mkdir -p /app/uploads /app/src/engine/scripts/outputs \
- && chown -R app:app /app/uploads /app/src/engine/scripts/outputs
+RUN mkdir -p /app/temp /app/src/engine/scripts/outputs \
+ && chown -R app:app /app/temp /app/src/engine/scripts/outputs
 
 USER 10001:10001
 EXPOSE 3000

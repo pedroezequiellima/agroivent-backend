@@ -128,6 +128,8 @@ jobs:
         uses: docker/build-push-action@v6
         with:
           context: .
+          pull: true                                   # sempre busca a imagem base mais recente
+          no-cache: ${{ github.event_name == 'schedule' }}  # semanal: sem cache, pega patches novos
           load: true
           push: false
           tags: agroivent-backend:ci
