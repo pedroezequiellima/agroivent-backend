@@ -32,13 +32,20 @@ export const multerOptions: MulterOptions = {
       }
     },
     // Nome gerado pelo servidor: o "originalname" do cliente NUNCA entra no caminho
-    filename: (_req, _file, cb) => cb(null, `${randomUUID()}${EXTENSAO_PERMITIDA}`),
+    filename: (_req, _file, cb) =>
+      cb(null, `${randomUUID()}${EXTENSAO_PERMITIDA}`),
   }),
 
   fileFilter: (_req, file, cb) => {
     const extensao = extname(file.originalname).toLowerCase();
-    if (extensao !== EXTENSAO_PERMITIDA || !MIMES_PERMITIDOS.has(file.mimetype)) {
-      return cb(new BadRequestException('Envie uma planilha no formato .xlsx.'), false);
+    if (
+      extensao !== EXTENSAO_PERMITIDA ||
+      !MIMES_PERMITIDOS.has(file.mimetype)
+    ) {
+      return cb(
+        new BadRequestException('Envie uma planilha no formato .xlsx.'),
+        false,
+      );
     }
     cb(null, true);
   },
@@ -82,9 +89,15 @@ export async function validarAssinaturaXlsx(caminho: string): Promise<void> {
     const buf = Buffer.alloc(4);
     const { bytesRead } = await arquivo.read(buf, 0, 4, 0);
     const valido =
-      bytesRead === 4 && buf[0] === 0x50 && buf[1] === 0x4b && buf[2] === 0x03 && buf[3] === 0x04;
+      bytesRead === 4 &&
+      buf[0] === 0x50 &&
+      buf[1] === 0x4b &&
+      buf[2] === 0x03 &&
+      buf[3] === 0x04;
     if (!valido) {
-      throw new BadRequestException('Arquivo inválido: não é uma planilha .xlsx.');
+      throw new BadRequestException(
+        'Arquivo inválido: não é uma planilha .xlsx.',
+      );
     }
   } finally {
     await arquivo.close();

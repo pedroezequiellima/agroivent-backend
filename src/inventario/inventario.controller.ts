@@ -1,4 +1,11 @@
-import { Controller, Post, Param, Req, UseInterceptors, UploadedFile } from '@nestjs/common';
+import {
+  Controller,
+  Post,
+  Param,
+  Req,
+  UseInterceptors,
+  UploadedFile,
+} from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { Request } from 'express';
 import { InventarioService } from './inventario.service';
@@ -19,6 +26,10 @@ export class InventarioController {
     @UploadedFile() file: Express.Multer.File, // <-- Agora o TS vai reconhecer isso
   ) {
     // Enviamos o arquivo para o Service
-    return this.inventarioService.processarArquivo(req.user.id, projetoId, file);
+    return this.inventarioService.processarArquivo(
+      req.user.id,
+      projetoId,
+      file,
+    );
   }
 }

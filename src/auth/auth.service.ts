@@ -13,32 +13,37 @@ export class AuthService {
   ) {}
 
   async register(data: RegisterDto) {
-  const { senha, ...rest } = data;
-  const senhaHash = await bcrypt.hash(senha, 10);
-  
-  const perfil = await this.perfisService.create({
-    ...rest,
-    senhaHash,
-  } as any);
+    const { senha, ...rest } = data;
+    const senhaHash = await bcrypt.hash(senha, 10);
 
-  // Verificação de segurança de produção
-  if (!perfil.id || !perfil.email) {
-    throw new Error('Falha ao criar perfil: Dados incompletos retornados do banco.');
+    const perfil = await this.perfisService.create({
+      ...rest,
+      senhaHash,
+    });
+
+    // Verificação de segurança de produção
+    if (!perfil.id || !perfil.email) {
+      throw new Error(
+        'Falha ao criar perfil: Dados incompletos retornados do banco.',
+      );
+    }
+
+    return this.signToken(perfil.id, perfil.email);
   }
-
-  return this.signToken(perfil.id, perfil.email);
-}
 
   async login(data: LoginDto) {
     const perfil = await this.perfisService.findByEmailWithPassword(data.email);
     if (!perfil) {
       throw new UnauthorizedException('Credenciais invalidas');
     }
-    const senhaValida = await bcrypt.compare(data.senha, perfil.senhaHash ?? '');
+    const senhaValida = await bcrypt.compare(
+      data.senha,
+      perfil.senhaHash ?? '',
+    );
     if (!senhaValida) {
       throw new UnauthorizedException('Credenciais invalidas');
     }
-    return this.signToken(perfil.id!, perfil.email!);
+    return this.signToken(perfil.id, perfil.email);
   }
 
   private signToken(userId: string, email: string) {

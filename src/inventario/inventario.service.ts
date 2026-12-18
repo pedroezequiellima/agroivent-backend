@@ -37,7 +37,8 @@ export class InventarioService {
       // Todas as validações ficam DENTRO do try: o upload já está no disco
       // (o interceptor roda antes do handler) e o finally sempre o remove.
       if (!file?.path) throw new BadRequestException('Arquivo não enviado.');
-      if (!isUUID(projetoId)) throw new BadRequestException('Identificador de projeto inválido.');
+      if (!isUUID(projetoId))
+        throw new BadRequestException('Identificador de projeto inválido.');
       await validarAssinaturaXlsx(file.path);
 
       const projeto = await this.projetosRepository.findOne({
@@ -73,7 +74,10 @@ export class InventarioService {
     }
   }
 
-  private async marcarErro(usuarioId: string, projetoId: string): Promise<void> {
+  private async marcarErro(
+    usuarioId: string,
+    projetoId: string,
+  ): Promise<void> {
     try {
       await this.projetosRepository.update(
         { id: projetoId, usuarioId },
@@ -81,7 +85,10 @@ export class InventarioService {
       );
     } catch (erro) {
       // Nunca esconder o erro original por causa de uma falha ao gravar o status
-      this.logger.error(`Projeto ${projetoId}: não foi possível gravar status ERRO`, erro as Error);
+      this.logger.error(
+        `Projeto ${projetoId}: não foi possível gravar status ERRO`,
+        erro as Error,
+      );
     }
   }
 
