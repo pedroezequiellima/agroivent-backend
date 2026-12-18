@@ -7,7 +7,6 @@ import { AppController } from './app.controller';
 import { AppService } from './app.service';
 import { AuthModule } from './auth/auth.module';
 import { JwtAuthGuard } from './auth/guards/jwt-auth.guard';
-import { databaseConfig } from './database/database.config';
 import { PerfisModule } from './perfis/perfis.module';
 import { EngineModule } from './engine/engine.module';
 import { ProjetosModule } from './projetos/projetos.module';
@@ -62,7 +61,7 @@ import { InventarioModule } from './inventario/inventario.module';
     TypeOrmModule.forRootAsync({
       imports: [ConfigModule],
       inject: [ConfigService],
-      useFactory: async (configService: ConfigService) => {
+      useFactory: (configService: ConfigService) => {
         // -------------------------------------------------------
         // SEGURANÇA: Recupera URL sem expor em logs de erro
         // -------------------------------------------------------

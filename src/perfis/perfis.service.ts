@@ -19,7 +19,7 @@ export class PerfisService {
   ) {}
 
   async create(data: CreatePerfilInput) {
-    const perfil = await this.perfisRepository.create(data);
+    const perfil = this.perfisRepository.create(data);
     return this.perfisRepository.save(perfil);
   }
 
