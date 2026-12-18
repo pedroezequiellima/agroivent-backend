@@ -45,10 +45,14 @@ RUN apt-get update \
            /usr/local/bin/yarn /usr/local/bin/yarnpkg /opt/yarn-*
 
 COPY src/engine/scripts/requirements.txt /tmp/requirements.txt
-# pip/setuptools do venv do Debian 12 são antigos e têm CVEs: atualiza antes de instalar
+# Instala as dependências Python e, no fim, REMOVE pip e setuptools do venv.
+# Em produção ninguém precisa instalar pacotes: menos ferramentas, menos superfície de ataque.
+# (Também evita falso positivo: o pip 26.x embute um SBOM listando o setuptools 70.3.0
+#  que ele "vendoriza" só em parte, e o Trivy reporta CVE de um código que não está presente.)
 RUN python3 -m venv /opt/venv \
- && /opt/venv/bin/pip install --no-cache-dir --upgrade pip setuptools \
- && /opt/venv/bin/pip install --no-cache-dir -r /tmp/requirements.txt \
+ && /opt/venv/bin/python -m pip install --no-cache-dir --upgrade pip \
+ && /opt/venv/bin/python -m pip install --no-cache-dir -r /tmp/requirements.txt \
+ && /opt/venv/bin/python -m pip uninstall -y pip setuptools \
  && rm /tmp/requirements.txt
 
 # Usuário sem privilégios (UID fixo, sem shell, sem home)
