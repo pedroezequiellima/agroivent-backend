@@ -51,7 +51,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v7
         with:
           python-version: ${{ env.PYTHON_VERSION }}
       - run: pip install "bandit>=1.8,<2"
@@ -83,7 +83,7 @@ jobs:
           node-version: ${{ env.NODE_VERSION }}
       - name: npm audit (somente produção)
         run: npm audit --omit=dev --audit-level=high
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v7
         with:
           python-version: ${{ env.PYTHON_VERSION }}
       - name: pip-audit
