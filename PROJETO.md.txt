@@ -3,8 +3,6 @@
 Documentação Técnica: Projeto AgroIvent
 Autor: Pedro Ezequiel Freire de Lima
 
-Cargo: Desenvolvedor Full Stack & Cientista de Dados
-
 Versão: 2.0 (Abril/2026)
 
 📂 1. Arquitetura e Estrutura de Pastas

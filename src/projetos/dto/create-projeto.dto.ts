@@ -1,5 +1,9 @@
 import { IsEnum, IsNumberString, IsString } from 'class-validator';
-import { BiomaTipo, EstadoNordeste, RequerimentoTipo } from '../entities/projeto.entity';
+import {
+  BiomaTipo,
+  EstadoNordeste,
+  RequerimentoTipo,
+} from '../entities/projeto.entity';
 
 export class CreateProjetoDto {
   @IsString()

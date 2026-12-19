@@ -1,0 +1,65 @@
+# Uso local: docker compose up --build
+name: agroivent
+
+services:
+  db:
+    # PostGIS é necessário porque o motor usa ST_GeogFromText.
+    # Em produção, fixe também o digest: postgis/postgis:16-3.4@sha256:...
+    image: postgis/postgis:16-3.4
+    restart: unless-stopped
+    environment:
+      # Superusuário do cluster: usado SÓ para administração/migrations (nome != "postgres")
+      POSTGRES_USER: ${DB_ADMIN_USER}
+      POSTGRES_PASSWORD: ${DB_ADMIN_PASSWORD}
+      POSTGRES_DB: ${DB_NAME}
+      # Usadas pelo script docker/postgres/init/01-create-app-role.sh
+      APP_DB_USER: ${DB_APP_USER}
+      APP_DB_PASSWORD: ${DB_APP_PASSWORD}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./docker/postgres/init:/docker-entrypoint-initdb.d:ro
+    # Publicado só em 127.0.0.1: acessível da sua máquina, invisível para a rede.
+    # Remova esta linha se não precisar de DBeaver/psql local.
+    ports:
+      - "127.0.0.1:5432:5432"
+    security_opt:
+      - no-new-privileges:true
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: agroivent-backend:local
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      NODE_ENV: ${NODE_ENV}
+      PORT: "3000"
+      JWT_SECRET: ${JWT_SECRET}
+      # O app conecta com o usuário LIMITADO (não superusuário)
+      DATABASE_URL: postgresql://${DB_APP_USER}:${DB_APP_PASSWORD}@db:5432/${DB_NAME}
+    ports:
+      - "127.0.0.1:3000:3000"
+    # --- Endurecimento do contêiner ---
+    read_only: true                     # sistema de arquivos somente leitura
+    tmpfs:                              # únicos lugares graváveis (em memória)
+      - /tmp:rw,noexec,nosuid,size=256m
+      - /app/temp:rw,noexec,nosuid,size=256m,uid=10001,gid=10001
+      - /app/src/engine/scripts/outputs:rw,noexec,nosuid,size=256m,uid=10001,gid=10001
+    cap_drop:
+      - ALL                             # remove todas as capabilities do Linux
+    security_opt:
+      - no-new-privileges:true
+    pids_limit: 200                     # limita fork bomb
+    mem_limit: 1g
+    cpus: 1.0
+
+volumes:
+  pgdata:

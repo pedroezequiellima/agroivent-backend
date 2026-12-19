@@ -78,7 +78,11 @@ export class Projeto {
   @Column({ name: 'arquivo_bruto_url', type: 'text', nullable: true })
   arquivoBrutoUrl?: string;
 
-  @Column({ type: 'enum', enum: StatusProjeto, default: StatusProjeto.AGUARDANDO_PROCESSAMENTO })
+  @Column({
+    type: 'enum',
+    enum: StatusProjeto,
+    default: StatusProjeto.AGUARDANDO_PROCESSAMENTO,
+  })
   status!: StatusProjeto;
 
   @UpdateDateColumn({ name: 'updated_at', type: 'timestamptz' })

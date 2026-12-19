@@ -12,7 +12,7 @@ export class ProjetosService {
   ) {}
 
   async create(usuarioId: string, data: CreateProjetoDto) {
-    const projeto = await this.projetosRepository.create({
+    const projeto = this.projetosRepository.create({
       ...data,
       usuarioId,
     });
