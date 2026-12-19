@@ -38,7 +38,7 @@ jobs:
             type=semver,pattern={{version}}
             type=sha
       # 1) Constrói localmente e escaneia ANTES de publicar
-      - uses: docker/build-push-action@v6
+      - uses: docker/build-push-action@v7
         with:
           context: .
           pull: true
@@ -57,7 +57,7 @@ jobs:
           exit-code: "1"
       # 2) Só chega aqui se o scan passou: publica com SBOM e proveniência
       - id: push
-        uses: docker/build-push-action@v6
+        uses: docker/build-push-action@v7
         with:
           context: .
           pull: true
